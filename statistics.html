@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>The Maritime Pulse | Statistics</title>
+
+<style>
+/* 1. Midnight Maritime theme */
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: transparent;
+    color-scheme: dark;
+    color: #E6EDF3;
+    font-family: "Avenir Next", "Avenir Next LT Pro",
+                 Avenir, "Segoe UI", Arial, sans-serif;
+}
+
+/* 2. Responsive statistics container */
+.statistics {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    padding: 4px 8px;
+    min-height: 150px;
+}
+
+/* 3. Section heading */
+.heading {
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.2;
+    margin: 0;
+}
+
+/* 4. Responsive KPI grid */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-height: 0;
+}
+
+/* 5. Individual KPI cards */
+.kpi {
+    background: #1E303D;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4px;
+    gap: 3px;
+}
+
+/* 6. Responsive statistics values */
+.value {
+    color: #57CED7;
+    font-size: clamp(20px, 5.5vw, 30px);
+    font-weight: 600;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 7. KPI descriptions */
+.label {
+    color: #E6EDF3;
+    font-size: clamp(9px, 2.2vw, 11px);
+    line-height: 1.2;
+}
+
+/* 8. Study period footer */
+.period {
+    color: #B2C0CC;
+    font-size: 10px;
+    line-height: 1.2;
+    text-align: center;
+}
+
+/* 9. Compact mode */
+@media (max-height: 175px) {
+    .statistics {
+        gap: 4px;
+    }
+
+    .value {
+        font-size: 22px;
+    }
+
+    .label {
+        font-size: 9px;
+    }
+
+    .kpi-grid {
+        gap: 5px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section class="statistics" aria-label="Study period statistics">
+
+    <h1 class="heading">
+        STUDY PERIOD AT A GLANCE
+    </h1>
+
+    <div class="kpi-grid">
+
+        <div class="kpi">
+            <div class="value">3,337</div>
+            <div class="label">Regional unique MMSI</div>
+        </div>
+
+        <div class="kpi">
+            <div class="value">58,727</div>
+            <div class="label">Selected presence hours</div>
+        </div>
+
+        <div class="kpi">
+            <div class="value">4,347</div>
+            <div class="label">Spatial grid records</div>
+        </div>
+
+        <div class="kpi">
+            <div class="value">82.10%</div>
+            <div class="label">Cargo presence share</div>
+        </div>
+
+    </div>
+
+    <div class="period">
+        Full-period statistics &middot; 1–7 January 2025
+    </div>
+
+</section>
+
+</body>
+</html>
