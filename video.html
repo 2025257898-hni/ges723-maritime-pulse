@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+<meta name="referrer"
+      content="strict-origin-when-cross-origin">
+
+<title>Beyond the Map | The Maritime Pulse</title>
+
+<style>
+/* 1. Midnight Maritime theme */
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: #121B26;
+    color-scheme: dark;
+    overflow: hidden;
+    font-family: "Avenir Next", Avenir,
+                 "Segoe UI", Arial, sans-serif;
+}
+
+/* 2. Responsive video container */
+#videoContainer {
+    width: 100%;
+    height: 100%;
+    background: #121B26;
+}
+
+#player {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 3. YouTube player -->
+<div id="videoContainer">
+    <div id="player"></div>
+</div>
+
+<script>
+// 4. Initialize playback variables
+let player;
+let playerReady = false;
+let videoVisible = true;
+
+// 5. Pause video safely
+function pauseVideo() {
+    if (playerReady &&
+        typeof player.pauseVideo === "function") {
+        player.pauseVideo();
+    }
+}
+
+// 6. Initialize YouTube IFrame API
+function onYouTubeIframeAPIReady() {
+
+    player = new YT.Player("player", {
+
+        width: "100%",
+        height: "100%",
+        videoId: "gXpRXF2WexU",
+
+        playerVars: {
+            autoplay: 0,
+            controls: 1,
+            playsinline: 1,
+            rel: 0,
+            origin: window.location.origin
+        },
+
+        events: {
+            onReady: function () {
+                playerReady = true;
+
+                if (!videoVisible || document.hidden) {
+                    pauseVideo();
+                }
+            },
+
+            onStateChange: function (event) {
+
+                if (event.data === YT.PlayerState.PLAYING &&
+                    (!videoVisible || document.hidden)) {
+
+                    pauseVideo();
+                }
+            }
+        }
+    });
+}
+
+// 7. Monitor visibility inside Experience Builder
+function handleVisibility(entries) {
+
+    const entry = entries[entries.length - 1];
+
+    if (document.fullscreenElement) {
+        return;
+    }
+
+    videoVisible =
+        entry.isIntersecting &&
+        entry.intersectionRatio > 0 &&
+        entry.isVisible !== false;
+
+    if (!videoVisible) {
+        pauseVideo();
+    }
+}
+
+const container =
+    document.getElementById("videoContainer");
+
+if ("IntersectionObserver" in window) {
+
+    const options = {
+        threshold: [0, 0.01, 0.5]
+    };
+
+    if ("IntersectionObserverEntry" in window &&
+        "isVisible" in IntersectionObserverEntry.prototype) {
+
+        options.trackVisibility = true;
+        options.delay = 250;
+    }
+
+    const observer = new IntersectionObserver(
+        handleVisibility,
+        options
+    );
+
+    observer.observe(container);
+}
+
+// 8. Pause when browser tab becomes hidden
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        pauseVideo();
+    }
+});
+
+// 9. Pause when leaving the page
+window.addEventListener("pagehide", pauseVideo);
+
+// 10. Load official YouTube API
+const script = document.createElement("script");
+
+script.src = "https://www.youtube.com/iframe_api";
+
+document.head.appendChild(script);
+</script>
+
+</body>
+</html>
