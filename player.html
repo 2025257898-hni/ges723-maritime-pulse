@@ -1,0 +1,88 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Voice of the Strait</title>
+
+<style>
+/* 1. Midnight Maritime theme */
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #131D29;
+    color: #E6EDF3;
+    font-family: "Avenir Next", Arial, sans-serif;
+    color-scheme: dark;
+}
+
+/* 2. Compact audio player */
+.player {
+    width: 100%;
+    padding: 4px 8px;
+}
+
+.title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #37D3DE;
+    margin-bottom: 3px;
+}
+
+audio {
+    display: block;
+    width: 100%;
+    height: 32px;
+}
+
+/* 3. Audio attribution */
+.credit {
+    font-size: 9px;
+    text-align: right;
+    margin-top: 3px;
+    color: #9BAEBD;
+}
+
+.credit a {
+    color: #9BAEBD;
+    text-decoration: none;
+}
+
+.credit a:hover {
+    color: #37D3DE;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 4. Maritime documentary narration -->
+<div class="player">
+
+    <div class="title">
+        The Voice of the Strait
+    </div>
+
+    <audio controls preload="metadata"
+           aria-label="The Voice of the Strait documentary narration">
+        <source src="narration.mp3" type="audio/mpeg">
+        Your browser does not support audio playback.
+    </audio>
+
+    <div class="credit">
+        Narration by
+        <a href="https://elevenlabs.io/"
+           target="_blank" rel="noopener noreferrer">
+           elevenlabs.io
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>
