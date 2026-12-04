@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>The Voice of the Strait | Closed Captions</title>
+<style>
+/* 1. Midnight Maritime theme */
+:root{--bg:#121B26;--accent:#37D3DE;--text:#E6EDF3;--muted:#9BAEBD;--track:#38505F}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:"Avenir Next","Avenir Next LT Pro",Avenir,"Segoe UI",Arial,sans-serif;color-scheme:dark}
+.player{min-height:68px;padding:4px 8px;display:flex;flex-direction:column;justify-content:center}
+.title{display:flex;align-items:center;gap:5px;color:var(--accent);font-weight:600;font-size:12px;line-height:15px;margin-bottom:3px}
+.title svg{width:13px;height:13px}
+.controls{display:flex;align-items:center;gap:6px;height:30px;width:100%}
+button{font:inherit;color:var(--accent);background:transparent;border:0;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+button:hover{background:#37d3de22}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#play{width:28px;height:28px;border:1px solid var(--accent);border-radius:50%}
+#mute{width:22px;height:28px;border-radius:4px}
+#cc{width:25px;height:20px;border:1px solid var(--accent);border-radius:3px;font-size:10px;font-weight:700}
+#cc[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+button svg{width:15px;height:15px}
+.time{font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums;flex-shrink:0}
+#progress{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:4px;margin:0;border:0;border-radius:4px;background:var(--track);cursor:pointer}
+#progress::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:9px;height:9px;border:0;border-radius:50%;background:var(--accent)}
+#progress::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:var(--accent)}
+#progress:disabled{opacity:.5}
+.credit{text-align:right;font-size:9px;line-height:11px;color:var(--muted);margin-top:2px}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+#error{font-size:10px;color:#F1B2AD}#error:empty{display:none}
+#inlineCaption{margin:4px 8px 8px;text-align:center;font-size:16px;line-height:1.35;text-wrap:balance}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!-- 2. Audio player and caption toggle -->
+<div class="player">
+<div class="title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/></svg>The Voice of the Strait</div>
+<audio id="audio" preload="metadata" src="narration.mp3"></audio>
+<div class="controls">
+<button id="play" type="button" aria-label="Play narration" title="Play narration"></button>
+<span id="current" class="time">0:00</span>
+<input id="progress" type="range" min="0" max="100" step="0.1" value="0" aria-label="Narration progress" disabled>
+<span id="duration" class="time">0:00</span>
+<button id="mute" type="button" aria-label="Mute narration" title="Mute narration" aria-pressed="false"></button>
+<button id="cc" type="button" aria-label="Show captions" title="Toggle captions" aria-pressed="true">CC</button>
+</div>
+<div class="credit">Narration by <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer">elevenlabs.io</a></div>
+<div id="error" role="status"></div>
+</div>
+<div id="inlineCaption" role="region" aria-label="Narration captions" hidden></div>
+<script>
+// 3. Original subtitle cues from narration_eng.vtt
+const cues = [[0.14, 4.08, "Between the shores of Peninsular Malaysia and the island of Sumatra"], [4.72, 8.6, "lies a passage that connects nations, economies, and people,"], [9.5, 10.9, "the Straits of Malacca."], [11.62, 16.665, "Across these waters, an extraordinary rhythm of maritime activity unfolds"], [16.665, 17.62, "day after day."], [18.4, 22.98, "Through the science of geospatial visualization, this rhythm becomes visible."], [23.96, 27.348, "From the 1st to the 7th of January 2025,"], [27.348, 29.669, "Automatic Identification System data"], [29.669, 33.04, "reveals the spatial and temporal patterns of vessel activity."], [33.74, 39.06, "Over 3,300 unique maritime identifiers were recorded across the study region."], [39.72, 43.452, "Nearly 59,000 cumulative vessel presence hours were observed"], [43.452, 45.9, "across three selected vessel categories."], [46.56, 51.46, "Cargo vessels dominated, accounting for more than 82% of those recorded hours."], [52.12, 56.772, "From the northern waters of Penang to the maritime corridor of Port Klang"], [56.772, 58.52, "and the southern waters of Malacca,"], [59.22, 64.48, "three-dimensional visualization offers a new perspective on the intensity of maritime activity."], [65.16, 68.509, "These observations represent daily aggregated vessel presence"], [68.509, 70.94, "rather than the individual journeys of ships."], [71.62, 74.157, "Through the dimensions of space and time,"], [74.157, 78.15299999999999, "we begin to see the strait not merely as a geographical passage,"], [78.15299999999999, 80.9, "but as a dynamic connection between nations."], [81.717, 83.813, "This is The Maritime Pulse"], [84.11, 87.06, "visualizing the rhythm of maritime activity."]];
+
+// 4. Player setup
+const $=id=>document.getElementById(id);
+const audio=$("audio"),play=$("play"),mute=$("mute"),cc=$("cc"),progress=$("progress");
+const inline=new URLSearchParams(location.search).get("layout")==="inline";
+const source=String(Date.now())+"-"+Math.random().toString(36).slice(2);
+let captions=true,channel=null,playing=false;
+const icons={
+play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+pause:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+volume:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>',
+mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6M22 9l-6 6"/></svg>'
+};
+const format=t=>Number.isFinite(t)?Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0"):"0:00";
+
+// 5. Synchronize captions with audio position
+function publish(){
+ const active=playing&&!audio.paused&&!audio.ended&&captions&&!audio.seeking;
+ const cue=active?cues.find(c=>audio.currentTime>=c[0]&&audio.currentTime<c[1]):null;
+ const text=cue?cue[2]:"";
+ if(inline){$("inlineCaption").hidden=!text;$("inlineCaption").textContent=text;}
+ if(channel){try{channel.postMessage({kind:"caption",source,active,text});}catch(e){}}
+}
+try{
+ channel=new BroadcastChannel("maritime-pulse-captions-v1");
+ channel.onmessage=e=>{if(e.data?.kind==="request")publish();};
+}catch(e){
+ if(!inline)cc.title="Caption communication unavailable; use inline layout";
+}
+
+// 6. Update audio interface
+function update(){
+ const pct=Number.isFinite(audio.duration)&&audio.duration>0?100*audio.currentTime/audio.duration:0;
+ progress.disabled=!(Number.isFinite(audio.duration)&&audio.duration>0);
+ progress.value=pct;
+ progress.style.background=`linear-gradient(to right,#37D3DE ${pct}%,#38505F ${pct}%)`;
+ $("current").textContent=format(audio.currentTime);$("duration").textContent=format(audio.duration);
+ progress.setAttribute("aria-valuetext",format(audio.currentTime)+" of "+format(audio.duration));
+ play.innerHTML=audio.paused?icons.play:icons.pause;
+ play.title=audio.paused?"Play narration":"Pause narration";play.setAttribute("aria-label",play.title);
+ mute.innerHTML=audio.muted?icons.mute:icons.volume;
+ mute.title=audio.muted?"Unmute narration":"Mute narration";mute.setAttribute("aria-label",mute.title);mute.setAttribute("aria-pressed",String(audio.muted));
+ publish();
+}
+play.addEventListener("click",async()=>{
+ $("error").textContent="";
+ try{if(audio.paused){if(audio.ended)audio.currentTime=0;await audio.play();}else audio.pause();}
+ catch(e){$("error").textContent="Unable to play narration.";}
+});
+mute.addEventListener("click",()=>audio.muted=!audio.muted);
+cc.addEventListener("click",()=>{
+ captions=!captions;cc.setAttribute("aria-pressed",String(captions));
+ cc.setAttribute("aria-label",captions?"Hide captions":"Show captions");publish();
+});
+progress.addEventListener("input",()=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(progress.value)*audio.duration/100;update();});
+audio.addEventListener("playing",()=>{playing=true;update();});
+for(const event of ["pause","ended","waiting","seeking","error"]){
+ audio.addEventListener(event,()=>{playing=false;if(event==="error")$("error").textContent="Narration unavailable.";update();});
+}
+audio.addEventListener("seeked",()=>{playing=!audio.paused&&!audio.ended&&audio.readyState>=3;update();});
+for(const event of ["loadedmetadata","durationchange","timeupdate","play","volumechange"])audio.addEventListener(event,update);
+// 7. Heartbeat and cleanup
+setInterval(()=>{if(!audio.paused)publish();},200);
+window.addEventListener("pagehide",()=>{playing=false;publish();if(channel)channel.close();});
+cc.setAttribute("aria-label","Hide captions");update();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Voice of the Strait | Subtitles</title>
+<style>
+/* 1. Transparent cinematic caption area */
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:transparent!important;overflow:hidden;font-family:"Avenir Next","Avenir Next LT Pro",Avenir,"Segoe UI",Arial,sans-serif;color:#E6EDF3}
+body{display:flex;align-items:center;justify-content:center;padding:3px 8px}
+#caption{opacity:0;visibility:hidden;width:100%;max-width:100%;border:1px solid #38505F80;border-radius:6px;background:rgba(8,14,20,.92);padding:7px 12px;text-align:center;transition:opacity .16s ease,visibility .16s}
+#caption.visible{opacity:1;visibility:visible}
+#label{color:#37D3DE;font-size:9px;font-weight:600;letter-spacing:1px;margin-bottom:4px}
+#line{font-size:18px;font-weight:500;line-height:1.25;white-space:pre;display:block}
+@media(prefers-reduced-motion:reduce){#caption{transition:none}}
+</style>
+</head>
+<body>
+<!-- 2. Subtitle display -->
+<div id="caption" role="region" aria-label="Narration captions" aria-hidden="true">
+<div id="label">THE VOICE OF THE STRAIT</div>
+<div id="line"></div>
+</div>
+<script>
+// 3. Fit each cue to no more than two lines
+const box=document.getElementById("caption"),line=document.getElementById("line");
+const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+const terms=["Automatic Identification System","Straits of Malacca","Peninsular Malaysia","geospatial visualization","vessel presence hours","Port Klang","The Maritime Pulse","three-dimensional visualization","island of Sumatra"];
+let lastText="",owner=null,lastSeen=0;
+function fit(text){
+ let protectedText=text;
+ for(const term of terms)protectedText=protectedText.replaceAll(term,term.replaceAll(" ","\u00A0"));
+ const words=protectedText.split(/ +/);
+ const width=Math.max(1,box.clientWidth-26);
+ const family=getComputedStyle(line).fontFamily;
+ for(let size=18;size>=8;size-=.5){
+  ctx.font=`500 ${size}px ${family}`;
+  const measure=t=>ctx.measureText(t).width;
+  if(measure(protectedText)<=width){line.style.fontSize=size+"px";line.textContent=protectedText;return;}
+  let best=null;
+  for(let i=1;i<words.length;i++){
+   const a=words.slice(0,i).join(" "),b=words.slice(i).join(" ");
+   const wa=measure(a),wb=measure(b);
+   if(wa<=width&&wb<=width&&(!best||Math.abs(wa-wb)<best.score))best={a,b,score:Math.abs(wa-wb)};
+  }
+  if(best){line.style.fontSize=size+"px";line.textContent=best.a+"\n"+best.b;return;}
+ }
+ // 4. Narrow-screen fallback: retain all text rather than truncate
+ line.style.fontSize="8px";line.style.whiteSpace="normal";line.textContent=text;
+}
+function render(text){
+ if(text===lastText)return;
+ lastText=text;line.style.whiteSpace="pre";
+ if(text){fit(text);box.classList.add("visible");box.setAttribute("aria-hidden","false");}
+ else{box.classList.remove("visible");box.setAttribute("aria-hidden","true");line.textContent="";}
+}
+// 5. Receive timestamp-based caption updates
+try{
+ const channel=new BroadcastChannel("maritime-pulse-captions-v1");
+ channel.onmessage=e=>{
+  const d=e.data;
+  if(d?.kind!=="caption"||typeof d.text!=="string")return;
+  if(d.active){owner=d.source;lastSeen=Date.now();render(d.text);}
+  else if(d.source===owner){render("");owner=null;}
+ };
+ channel.postMessage({kind:"request"});
+}catch(e){console.warn("Caption channel unavailable",e);}
+// 6. Hide stale captions and refit on resize
+setInterval(()=>{if(owner&&Date.now()-lastSeen>1500){owner=null;render("");}},250);
+window.addEventListener("resize",()=>{if(lastText){line.style.whiteSpace="pre";fit(lastText);}});
+</script>
+</body>
+</html>
