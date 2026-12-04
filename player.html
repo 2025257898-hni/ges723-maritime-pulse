@@ -8,6 +8,14 @@
 
 <style>
 /* 1. Midnight Maritime theme */
+:root {
+    --accent: #37D3DE;
+    --text: #E6EDF3;
+    --muted: #9BAEBD;
+    --track: #38505F;
+    --background: transparent;
+}
+
 * {
     box-sizing: border-box;
 }
@@ -15,74 +23,335 @@
 html, body {
     margin: 0;
     padding: 0;
-    background: #131D29;
-    color: #E6EDF3;
+    width: 100%;
+    background: var(--background);
+    color: var(--text);
     font-family: "Avenir Next", Arial, sans-serif;
-    color-scheme: dark;
 }
 
-/* 2. Compact audio player */
+/* 2. Compact player layout */
 .player {
     width: 100%;
     padding: 4px 8px;
 }
 
 .title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 12px;
     font-weight: 600;
-    color: #37D3DE;
+    line-height: 15px;
+    color: var(--accent);
     margin-bottom: 3px;
 }
 
-audio {
-    display: block;
-    width: 100%;
-    height: 32px;
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
 }
 
-/* 3. Audio attribution */
+/* 3. Custom playback buttons */
+button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background: rgba(55, 211, 222, 0.15);
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.play-button {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+}
+
+.volume-button {
+    width: 24px;
+    height: 28px;
+    border: none;
+    border-radius: 4px;
+}
+
+svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* 4. Playback time and progress */
+.time {
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.progress {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 4px;
+    margin: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    background: linear-gradient(
+        to right,
+        var(--accent) 0%,
+        var(--track) 0%
+    );
+}
+
+.progress::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 9px;
+    height: 9px;
+    background: var(--accent);
+    border-radius: 50%;
+    border: none;
+}
+
+.progress::-moz-range-thumb {
+    width: 9px;
+    height: 9px;
+    background: var(--accent);
+    border-radius: 50%;
+    border: none;
+}
+
+/* 5. Narration attribution */
 .credit {
-    font-size: 9px;
+    margin-top: 2px;
     text-align: right;
-    margin-top: 3px;
-    color: #9BAEBD;
+    font-size: 9px;
+    line-height: 11px;
+    color: var(--muted);
 }
 
 .credit a {
-    color: #9BAEBD;
+    color: inherit;
     text-decoration: none;
 }
 
 .credit a:hover {
-    color: #37D3DE;
+    color: var(--accent);
+}
+
+.error {
+    color: #F1B2AD;
+    font-size: 10px;
 }
 </style>
 </head>
 
 <body>
 
-<!-- 4. Maritime documentary narration -->
+<!-- 6. Audio player interface -->
 <div class="player">
 
     <div class="title">
+        <svg viewBox="0 0 24 24"
+             fill="none" stroke="currentColor"
+             stroke-width="1.6">
+            <path d="M3 14v-3a9 9 0 0 1 18 0v3"/>
+            <rect x="3" y="12" width="4"
+                  height="8" rx="2"/>
+            <rect x="17" y="12" width="4"
+                  height="8" rx="2"/>
+        </svg>
         The Voice of the Strait
     </div>
 
-    <audio controls preload="metadata"
-           aria-label="The Voice of the Strait documentary narration">
+    <audio id="audio" preload="metadata">
         <source src="narration.mp3" type="audio/mpeg">
-        Your browser does not support audio playback.
     </audio>
+
+    <div class="controls">
+
+        <button id="playButton"
+                class="play-button"
+                aria-label="Play narration"
+                title="Play narration">
+        </button>
+
+        <span id="currentTime" class="time">0:00</span>
+
+        <input id="progress"
+               class="progress"
+               type="range"
+               min="0" max="100"
+               step="0.1" value="0"
+               aria-label="Narration progress">
+
+        <span id="duration" class="time">0:00</span>
+
+        <button id="volumeButton"
+                class="volume-button"
+                aria-label="Mute narration"
+                title="Mute narration">
+        </button>
+
+    </div>
 
     <div class="credit">
         Narration by
         <a href="https://elevenlabs.io/"
-           target="_blank" rel="noopener noreferrer">
-           elevenlabs.io
+           target="_blank"
+           rel="noopener noreferrer">
+            elevenlabs.io
         </a>
     </div>
 
+    <div id="error" class="error"
+         role="status"></div>
+
 </div>
+
+<script>
+// 7. Initialize audio controls
+const audio = document.getElementById("audio");
+const playButton = document.getElementById("playButton");
+const volumeButton = document.getElementById("volumeButton");
+const progress = document.getElementById("progress");
+const currentTime = document.getElementById("currentTime");
+const duration = document.getElementById("duration");
+const error = document.getElementById("error");
+
+const icons = {
+    play: `<svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M8 5v14l11-7z"/>
+    </svg>`,
+
+    pause: `<svg viewBox="0 0 24 24" fill="currentColor">
+        <rect x="7" y="5" width="4" height="14" rx="1"/>
+        <rect x="14" y="5" width="4" height="14" rx="1"/>
+    </svg>`,
+
+    volume: `<svg viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M3 9h4l5-4v14l-5-4H3z"/>
+        <path d="M15 9a4 4 0 0 1 0 6"/>
+        <path d="M18 6a8 8 0 0 1 0 12"/>
+    </svg>`,
+
+    mute: `<svg viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M3 9h4l5-4v14l-5-4H3z"/>
+        <path d="M16 9l6 6M22 9l-6 6"/>
+    </svg>`
+};
+
+playButton.innerHTML = icons.play;
+volumeButton.innerHTML = icons.volume;
+
+// 8. Format playback duration
+function formatTime(seconds) {
+    if (!Number.isFinite(seconds)) return "0:00";
+
+    const minutes = Math.floor(seconds / 60);
+    const remainder = Math.floor(seconds % 60);
+
+    return minutes + ":" +
+        String(remainder).padStart(2, "0");
+}
+
+// 9. Play and pause narration
+playButton.addEventListener("click", async () => {
+    error.textContent = "";
+
+    if (audio.paused) {
+        try {
+            await audio.play();
+        } catch {
+            error.textContent = "Unable to play narration.";
+        }
+    } else {
+        audio.pause();
+    }
+});
+
+function updatePlayButton() {
+    playButton.innerHTML =
+        audio.paused ? icons.play : icons.pause;
+
+    const label = audio.paused ?
+        "Play narration" : "Pause narration";
+
+    playButton.setAttribute("aria-label", label);
+    playButton.title = label;
+}
+
+audio.addEventListener("play", updatePlayButton);
+audio.addEventListener("pause", updatePlayButton);
+audio.addEventListener("ended", updatePlayButton);
+
+// 10. Synchronize playback progress
+function updateProgress() {
+    const percent = Number.isFinite(audio.duration)
+        && audio.duration > 0
+        ? audio.currentTime / audio.duration * 100
+        : 0;
+
+    progress.value = percent;
+
+    progress.style.background = `linear-gradient(
+        to right,
+        #37D3DE ${percent}%,
+        #38505F ${percent}%
+    )`;
+
+    currentTime.textContent = formatTime(audio.currentTime);
+    duration.textContent = formatTime(audio.duration);
+}
+
+audio.addEventListener("loadedmetadata", updateProgress);
+audio.addEventListener("durationchange", updateProgress);
+audio.addEventListener("timeupdate", updateProgress);
+
+progress.addEventListener("input", () => {
+    if (Number.isFinite(audio.duration)) {
+        audio.currentTime =
+            progress.value / 100 * audio.duration;
+        updateProgress();
+    }
+});
+
+// 11. Toggle audio mute
+volumeButton.addEventListener("click", () => {
+    audio.muted = !audio.muted;
+
+    volumeButton.innerHTML =
+        audio.muted ? icons.mute : icons.volume;
+
+    const label = audio.muted ?
+        "Unmute narration" : "Mute narration";
+
+    volumeButton.setAttribute("aria-label", label);
+    volumeButton.title = label;
+});
+
+// 12. Handle audio loading errors
+audio.addEventListener("error", () => {
+    error.textContent = "Narration unavailable.";
+});
+</script>
 
 </body>
 </html>
